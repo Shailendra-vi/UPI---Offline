@@ -1,6 +1,8 @@
 package com.upi.offline.services;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
@@ -17,6 +19,12 @@ public class AccountService {
         this.accountRepository = accountRepository;
     }
     
+    public List<Account> getAllAccounts() {
+        List<Account> accounts = new ArrayList<>();
+        accountRepository.findAll().forEach(accounts::add);
+        return accounts;
+    }
+
     public Account getAccountDetails(String vpa) {
         // Implement logic to retrieve account details based on VPA
         if (!isValidVpa(vpa)) {
@@ -78,7 +86,7 @@ public class AccountService {
 
     public boolean isValidVpa(String vpa) {
         // Implement logic to validate the VPA format
-        return vpa != null && vpa.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+        return vpa != null && vpa.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+$");
     }
     
 }

@@ -1,6 +1,7 @@
 package com.upi.offline.controller;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,16 +28,6 @@ public class AccountController {
         this.accountService = accountService;
     }
 
-    
-    @GetMapping("/")
-    public String getApiStatus() {
-        return "API is running";
-    }
-
-    @GetMapping("/packet/{id}")
-    public String getPacketWithId(@PathVariable String id) {
-        return id;
-    }
 
     @PostMapping("/signup")
     public Account createAccount(@RequestParam String vpa, @RequestParam String accountHolderName, @RequestParam BigDecimal balance) {
@@ -45,6 +36,11 @@ public class AccountController {
         }
 
         return accountService.createAccount(vpa, accountHolderName, balance);
+    }
+
+    @GetMapping("/accounts")
+    public List<Account> getAllAccounts() {
+        return accountService.getAllAccounts();
     }
 
     @GetMapping("/account/{vpa}")
