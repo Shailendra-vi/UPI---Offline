@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import com.upi.offline.model.Account;
 import com.upi.offline.model.MeshPacket;
@@ -18,6 +19,7 @@ import com.upi.offline.services.crypto.ServerKeyHolder;
 
 import jakarta.annotation.PostConstruct;
 
+@Service
 public class DemoService {
     private static final Logger log = LoggerFactory.getLogger(DemoService.class);
 
