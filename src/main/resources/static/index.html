@@ -1,248 +1,954 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UPI Offline - Accounts (temp UI)</title>
+  <meta name="theme-color" content="#101a31">
+  <title>UPI Offline | Network Console</title>
   <style>
-    * {
-      box-sizing: border-box;
+    :root {
+      color-scheme: light;
+      --ink: #17213a;
+      --muted: #78829a;
+      --line: #e8ebf2;
+      --paper: #ffffff;
+      --canvas: #f4f6fb;
+      --navy: #111b33;
+      --navy-soft: #1c2948;
+      --mint: #58d7b1;
+      --mint-deep: #14876b;
+      --purple: #7864e8;
+      --orange: #eaa64a;
+      --red: #d65b69;
+      --shadow: 0 12px 35px rgba(28, 43, 76, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
     }
 
-    body {
-      font-family: system-ui, sans-serif;
-      margin: 0;
-      background: #f4f5f7;
-      color: #222;
-    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .58; }
+    a { color: inherit; text-decoration: none; }
 
-    main {
-      max-width: 760px;
-      margin: 32px auto;
-      padding: 0 16px;
+    .app-shell { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh;
+      padding: 27px 17px 19px; color: #e9eefb; background: var(--navy);
     }
-
-    h1 {
-      font-size: 1.4rem;
-      margin-bottom: 4px;
+    .brand { display: flex; gap: 12px; align-items: center; padding: 0 10px 32px; }
+    .brand-mark {
+      display: grid; width: 39px; height: 39px; place-items: center; border-radius: 13px;
+      color: #10233a; background: var(--mint); font-weight: 900; font-size: 15px;
+      box-shadow: 0 7px 22px rgba(88, 215, 177, .23);
     }
-
-    .sub {
-      color: #666;
-      margin-top: 0;
-      font-size: .9rem;
+    .brand-name { display: block; font-size: 14px; font-weight: 750; letter-spacing: -.02em; }
+    .brand-caption { display: block; margin-top: 3px; color: #98a5c1; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-label { padding: 0 12px; margin: 7px 0 9px; color: #7e8ba8; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 9px;
+      color: #aeb8cd; font-size: 13px; transition: background .18s, color .18s;
     }
+    .nav-link:hover, .nav-link.active { color: #fff; background: #24314f; }
+    .nav-icon { display: grid; width: 19px; place-items: center; color: var(--mint); font-size: 15px; }
+    .sidebar-spacer { flex: 1; }
+    .side-note { padding: 15px; border: 1px solid #293653; border-radius: 12px; background: #182440; }
+    .side-note strong { display: block; margin-bottom: 6px; font-size: 12px; }
+    .side-note p { margin: 0; color: #9eabc5; font-size: 11px; line-height: 1.55; }
+    .side-footer { padding: 19px 10px 0; color: #73809d; font-size: 10px; }
 
-    .card {
-      background: #fff;
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    .workspace { min-width: 0; padding: 25px clamp(18px, 3.2vw, 48px) 40px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 auto 24px; max-width: 1450px; }
+    .eyebrow { margin: 0 0 5px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .page-title { margin: 0; font-size: clamp(20px, 2vw, 25px); letter-spacing: -.045em; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #64708a; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #c4cad6; }
+    .status-pill.online .status-dot { background: #2ab68d; box-shadow: 0 0 0 3px rgba(42, 182, 141, .12); }
+    .status-pill.offline .status-dot { background: var(--red); }
+
+    .hero {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(230px, .75fr);
+      gap: 24px; align-items: center; overflow: hidden; max-width: 1450px; margin: 0 auto 19px;
+      padding: clamp(24px, 4vw, 42px); border-radius: 18px; color: #fff;
+      background: radial-gradient(circle at 81% 20%, rgba(120, 100, 232, .36), transparent 28%),
+        linear-gradient(118deg, #172440 0%, #1c2a4c 58%, #28335a 100%);
+      box-shadow: 0 18px 42px rgba(25, 38, 70, .16);
     }
+    .hero::after { position: absolute; right: 7%; bottom: -180px; width: 360px; height: 360px; border: 1px solid rgba(255,255,255,.09); border-radius: 50%; content: ""; }
+    .hero-copy, .hero-aside { position: relative; z-index: 1; }
+    .hero-tag { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid rgba(88,215,177,.32); border-radius: 999px; color: #a8f0db; background: rgba(88,215,177,.1); font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+    .hero h2 { max-width: 620px; margin: 18px 0 10px; font-size: clamp(28px, 4vw, 43px); line-height: 1.08; letter-spacing: -.055em; }
+    .hero h2 span { color: var(--mint); }
+    .hero-copy > p { max-width: 565px; margin: 0; color: #b6c1d8; font-size: 13px; line-height: 1.7; }
+    .hero-buttons { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 22px; }
+    .hero-aside { padding: 19px; border: 1px solid rgba(255,255,255,.13); border-radius: 13px; background: rgba(10,18,37,.23); backdrop-filter: blur(7px); }
+    .hero-aside-label { color: #9caac5; font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .hero-key-status { display: flex; align-items: center; gap: 9px; margin: 14px 0; font-size: 13px; font-weight: 700; }
+    .key-glyph { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 10px; color: var(--mint); background: rgba(88,215,177,.13); font-size: 16px; }
+    .hero-aside p { margin: 0; color: #aab6cd; font-size: 11px; line-height: 1.6; }
+    .key-toggle { margin-top: 14px; padding: 0; border: 0; color: #a8f0db; background: transparent; font-size: 11px; font-weight: 750; }
+    .key-value { display: block; max-height: 70px; overflow: auto; margin-top: 9px; padding: 9px; border-radius: 7px; color: #c9d4e8; background: rgba(0,0,0,.2); font: 9px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .key-value[hidden] { display: none; }
 
-    .card h2 {
-      font-size: 1.05rem;
-      margin: 0 0 12px;
+    .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 37px; padding: 8px 13px; border: 1px solid transparent; border-radius: 8px; font-size: 11px; font-weight: 750; transition: transform .15s, background .15s; }
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button-primary { color: #10233a; background: var(--mint); }
+    .button-primary:hover:not(:disabled) { background: #78e5c4; }
+    .button-light { color: #34415d; background: #fff; border-color: var(--line); }
+    .button-ghost { color: #fff; border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.07); }
+    .button-danger { color: #fff; background: #c95060; }
+    .button-small { min-height: 29px; padding: 5px 8px; font-size: 10px; }
+    .button-text { min-height: 28px; padding: 4px 7px; color: #67738d; border: 0; background: transparent; }
+    .button-text:hover { color: var(--purple); background: #f3f1ff; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; max-width: 1450px; margin: 0 auto 25px; }
+    .stat-card { display: flex; min-height: 100px; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 17px; border: 1px solid #edf0f5; border-radius: 13px; background: var(--paper); box-shadow: 0 4px 18px rgba(28,43,76,.035); }
+    .stat-label { color: var(--muted); font-size: 10px; font-weight: 700; }
+    .stat-value { display: block; margin-top: 9px; font-size: 24px; line-height: 1; letter-spacing: -.05em; }
+    .stat-note { display: block; margin-top: 7px; color: #a0a8b8; font-size: 9px; }
+    .stat-icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; color: var(--purple); background: #f0eeff; font-weight: 800; }
+    .stat-card:nth-child(2) .stat-icon { color: #158b6c; background: #e7f8f2; }
+    .stat-card:nth-child(3) .stat-icon { color: #c18531; background: #fff5e5; }
+    .stat-card:nth-child(4) .stat-icon { color: #4682bc; background: #eaf3fb; }
+
+    .content-wrap { max-width: 1450px; margin: 0 auto; }
+    .section { scroll-margin-top: 18px; margin: 0 0 25px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin: 0 0 12px; }
+    .section-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.03em; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .section-kicker { color: var(--purple); font-size: 9px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    .panel { min-width: 0; padding: 19px; border: 1px solid #e9edf4; border-radius: 13px; background: var(--paper); box-shadow: 0 6px 22px rgba(28,43,76,.035); }
+    .panel-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; }
+    .panel-title h3 { margin: 0; font-size: 13px; letter-spacing: -.02em; }
+    .muted { color: var(--muted); }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 15px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #68748e; font-size: 10px; font-weight: 750; }
+    .field input, .field select, .field textarea {
+      width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #e1e6ef; border-radius: 8px;
+      outline: none; color: var(--ink); background: #fbfcfe; font-size: 11px; transition: border .16s, box-shadow .16s;
     }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #9c91ef; box-shadow: 0 0 0 3px rgba(120,100,232,.1); }
+    .field input::placeholder, .field textarea::placeholder { color: #a9b0bf; }
+    .field input:read-only { color: #8a93a7; background: #f3f5f8; }
+    .field textarea { min-height: 120px; resize: vertical; font: 10px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .form-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+    .inline-hint { margin: 11px 0 0; color: #98a1b3; font-size: 9px; line-height: 1.55; }
+    .form-message { min-height: 16px; margin-top: 9px; font-size: 10px; }
+    .form-message.success { color: var(--mint-deep); }
+    .form-message.error { color: var(--red); }
 
-    form {
-      display: grid;
-      grid-template-columns: 1fr 1fr 140px auto;
-      gap: 8px;
+    .mesh-overview { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; padding: 11px 12px; border-radius: 9px; background: #f7f8fc; }
+    .mesh-overview strong { font-size: 11px; }
+    .mesh-overview span { color: var(--muted); font-size: 9px; }
+    .device-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .device-card { min-width: 0; padding: 12px; border: 1px solid #eaedf4; border-radius: 10px; background: #fff; }
+    .device-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .device-name { overflow: hidden; font-size: 10px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .device-state { display: inline-flex; align-items: center; gap: 5px; color: #a0a8b8; font-size: 8px; }
+    .device-state::before { width: 6px; height: 6px; border-radius: 50%; background: #d1d6e0; content: ""; }
+    .device-state.connected { color: var(--mint-deep); }
+    .device-state.connected::before { background: #3ab991; }
+    .device-count { margin: 12px 0 8px; font-size: 20px; font-weight: 750; letter-spacing: -.04em; }
+    .device-count small { margin-left: 3px; color: #a0a8b8; font-size: 9px; font-weight: 500; letter-spacing: 0; }
+    .bar-track { height: 4px; overflow: hidden; border-radius: 99px; background: #edf0f5; }
+    .bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #64d9b6, #8b7bed); transition: width .3s; }
+    .mesh-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 13px; }
+    .mesh-message { min-height: 14px; margin-top: 10px; color: #78829a; font-size: 9px; line-height: 1.5; }
+    .result-box { margin-top: 12px; padding: 11px; border-radius: 8px; color: #53617b; background: #f6f7fb; font: 9px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .result-box[hidden] { display: none; }
+
+    .accounts-layout { display: grid; grid-template-columns: minmax(250px, .72fr) minmax(0, 1.28fr); gap: 15px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 10px 8px; border-bottom: 1px solid var(--line); color: #929bad; font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 11px 8px; border-bottom: 1px solid #f0f2f6; color: #47536d; font-size: 10px; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .vpa-cell { color: #273552; font-weight: 700; white-space: nowrap; }
+    .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .table-actions { display: flex; gap: 3px; }
+    .empty-cell { padding: 28px 10px; color: #9ca5b5; text-align: center; }
+    .account-detail { margin-top: 13px; padding: 12px; border: 1px solid #e9edf4; border-radius: 9px; background: #fafbfe; }
+    .account-detail[hidden] { display: none; }
+    .detail-row { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; font-size: 10px; }
+    .detail-row span:first-child { color: var(--muted); }
+    .detail-row span:last-child { color: #34415d; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+    .status-badge { display: inline-flex; padding: 4px 7px; border-radius: 99px; font-size: 8px; font-weight: 850; letter-spacing: .05em; }
+    .status-badge.settled { color: #14876b; background: #e5f7f1; }
+    .status-badge.rejected { color: #bd4756; background: #fff0f1; }
+
+    .api-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .api-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 11px; align-items: start; padding: 12px; border: 1px solid #edf0f5; border-radius: 9px; background: #fff; }
+    .method { display: inline-grid; min-height: 21px; place-items: center; border-radius: 5px; color: #5d50c5; background: #f0eeff; font: 800 8px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .method.post { color: #187c62; background: #e6f7f1; }
+    .method.put { color: #bd7b22; background: #fff5e5; }
+    .method.delete { color: #bf4a57; background: #fff0f1; }
+    .api-path { color: #293653; font: 750 10px ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .api-desc { margin: 5px 0 0; color: #8a94a8; font-size: 9px; line-height: 1.5; }
+    .api-footnote { margin: 13px 0 0; padding: 11px 12px; border-radius: 8px; color: #737f97; background: #f6f7fb; font-size: 9px; line-height: 1.6; }
+    .toast { position: fixed; right: 22px; bottom: 20px; z-index: 5; max-width: min(390px, calc(100vw - 32px)); padding: 12px 15px; border: 1px solid #dfe5ef; border-radius: 10px; color: #273552; background: #fff; box-shadow: var(--shadow); font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .toast.error { border-color: #f0cdd1; color: #a13d4a; }
+    .last-updated { color: #a0a8b8; font-size: 9px; white-space: nowrap; }
+    .footer-note { padding: 12px 0 0; color: #9aa3b3; font-size: 9px; text-align: center; }
+
+    @media (max-width: 1050px) {
+      .app-shell { grid-template-columns: 205px minmax(0, 1fr); }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-grid { grid-template-columns: 1fr; }
     }
-
-    input {
-      padding: 8px 10px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      font-size: .95rem;
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      .sidebar { position: sticky; z-index: 3; top: 0; width: 100%; height: auto; padding: 10px 13px; }
+      .brand { padding: 0 4px 9px; }
+      .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+      .nav-label, .sidebar-spacer, .side-note, .side-footer { display: none; }
+      .nav-list { display: flex; gap: 4px; overflow-x: auto; }
+      .nav-link { flex: 0 0 auto; gap: 7px; padding: 8px 9px; font-size: 10px; }
+      .nav-icon { width: 14px; font-size: 12px; }
+      .workspace { padding: 18px 14px 30px; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-aside { max-width: none; }
+      .accounts-layout { grid-template-columns: 1fr; }
     }
-
-    button {
-      padding: 8px 14px;
-      border: 0;
-      border-radius: 6px;
-      background: #2b59c3;
-      color: #fff;
-      cursor: pointer;
-      font-size: .95rem;
+    @media (max-width: 520px) {
+      .topbar { align-items: start; }
+      .top-actions { flex-direction: column; align-items: end; }
+      .status-pill { padding: 7px 9px; font-size: 9px; }
+      .hero { padding: 23px 19px; }
+      .stats-grid { gap: 8px; }
+      .stat-card { min-height: 87px; padding: 12px; }
+      .stat-value { font-size: 21px; }
+      .stat-note { font-size: 8px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .device-grid, .api-catalog { grid-template-columns: 1fr; }
+      .section-heading { align-items: start; }
+      .last-updated { white-space: normal; text-align: right; }
+      .panel { padding: 14px; }
     }
-
-    button:disabled {
-      opacity: .6;
-      cursor: default;
-    }
-
-    button.link {
-      background: none;
-      color: #2b59c3;
-      padding: 0;
-    }
-
-    #msg {
-      margin-top: 10px;
-      font-size: .9rem;
-      min-height: 1.2em;
-    }
-
-    .err {
-      color: #c0392b;
-    }
-
-    .ok {
-      color: #1e8449;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th,
-    td {
-      text-align: left;
-      padding: 8px 6px;
-      border-bottom: 1px solid #eee;
-    }
-
-    th {
-      font-size: .8rem;
-      text-transform: uppercase;
-      color: #777;
-    }
-
-    .head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .empty {
-      color: #888;
-      text-align: center;
-      padding: 16px;
-    }
-
-    @media (max-width: 600px) {
-      form {
-        grid-template-columns: 1fr;
-      }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
-
 <body>
-  <main>
-    <h1>UPI Offline — Accounts</h1>
-    <p class="sub">Temporary test UI. Adding an account is optional; the list below shows everyone and refreshes every 5
-      seconds.</p>
-
-    <section class="card">
-      <h2>Add account (optional)</h2>
-      <form id="addForm">
-        <input id="name" placeholder="Account holder name" required>
-        <input id="vpa" placeholder="VPA e.g. name@upi" required>
-        <input id="balance" type="number" min="0" step="0.01" placeholder="Balance (0)">
-        <button type="submit" id="addBtn">Add</button>
-      </form>
-      <div id="msg"></div>
-    </section>
-
-    <section class="card">
-      <div class="head">
-        <h2>All accounts (<span id="count">0</span>)</h2>
-        <button class="link" id="refreshBtn" type="button">Refresh</button>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="UPI Offline home">
+        <span class="brand-mark">U.</span>
+        <span><span class="brand-name">UPI Offline</span><span class="brand-caption">Network console</span></span>
+      </a>
+      <p class="nav-label">Workspace</p>
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">◈</span>Overview</a>
+        <a class="nav-link" href="#payments"><span class="nav-icon">↗</span>Send payment</a>
+        <a class="nav-link" href="#mesh"><span class="nav-icon">⌘</span>Mesh network</a>
+        <a class="nav-link" href="#accounts"><span class="nav-icon">◎</span>Accounts</a>
+        <a class="nav-link" href="#transactions"><span class="nav-icon">≋</span>Transactions</a>
+        <a class="nav-link" href="#api-catalog"><span class="nav-icon">{ }</span>API directory</a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="side-note">
+        <strong>Offline, then online</strong>
+        <p>Payments travel phone-to-phone first. A connected bridge brings queued packets back to the server for settlement.</p>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Account holder name</th>
-            <th>VPA</th>
-          </tr>
-        </thead>
-        <tbody id="rows">
-          <tr>
-            <td colspan="3" class="empty">Loading…</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-  </main>
+      <div class="side-footer">UPI OFFLINE · LOCAL DEMO</div>
+    </aside>
+
+    <main class="workspace" id="overview">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Operations / Overview</p>
+          <h1 class="page-title">Network console</h1>
+        </div>
+        <div class="top-actions">
+          <span id="serverStatus" class="status-pill"><span class="status-dot"></span><span id="serverStatusText">Checking API…</span></span>
+          <button class="button button-light" id="refreshAll" type="button">↻ <span>Refresh</span></button>
+        </div>
+      </header>
+
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <span class="hero-tag"><span>●</span> OFFLINE-FIRST PAYMENTS</span>
+          <h2 id="heroTitle">Payments keep moving.<br><span>Even when networks don't.</span></h2>
+          <p>Watch a payment travel across a peer-to-peer mesh, reach an internet-connected bridge, and settle against account balances. Everything here is wired to the running API.</p>
+          <div class="hero-buttons">
+            <a class="button button-primary" href="#payments">↗ &nbsp;Simulate a payment</a>
+            <a class="button button-ghost" href="#mesh">⌘ &nbsp;Explore the mesh</a>
+          </div>
+        </div>
+        <div class="hero-aside">
+          <div class="hero-aside-label">Server identity</div>
+          <div class="hero-key-status"><span class="key-glyph">⌑</span><span id="keyAlgorithm">Loading public key…</span></div>
+          <p>The demo encrypts each payment instruction with the server's public key before placing its packet on the mesh.</p>
+          <button id="keyToggle" class="key-toggle" type="button" aria-expanded="false">View public key</button>
+          <code id="keyValue" class="key-value" hidden></code>
+        </div>
+      </section>
+
+      <section class="stats-grid" aria-label="Network summary">
+        <article class="stat-card"><div><span class="stat-label">Accounts</span><strong id="statAccounts" class="stat-value">—</strong><span class="stat-note">Registered VPAs</span></div><span class="stat-icon">◎</span></article>
+        <article class="stat-card"><div><span class="stat-label">Packets in mesh</span><strong id="statPackets" class="stat-value">—</strong><span class="stat-note">Across all devices</span></div><span class="stat-icon">⌘</span></article>
+        <article class="stat-card"><div><span class="stat-label">Connected devices</span><strong id="statConnected" class="stat-value">—</strong><span class="stat-note">Bridge nodes with internet</span></div><span class="stat-icon">⌁</span></article>
+        <article class="stat-card"><div><span class="stat-label">Settled volume</span><strong id="statVolume" class="stat-value">—</strong><span class="stat-note">Latest 20 transactions</span></div><span class="stat-icon">₹</span></article>
+      </section>
+
+      <div class="content-wrap">
+        <div class="dashboard-grid">
+          <section class="section" id="payments">
+            <div class="section-heading">
+              <div><span class="section-kicker">01 / Create a packet</span><h2>Send an offline payment</h2><p>Build an encrypted payment instruction and inject it into a device.</p></div>
+            </div>
+            <div class="panel">
+              <form id="paymentForm">
+                <div class="form-grid">
+                  <div class="field"><label for="payerVpa">From account</label><select id="payerVpa" required><option value="">Load accounts first</option></select></div>
+                  <div class="field"><label for="payeeVpa">To account</label><select id="payeeVpa" required><option value="">Load accounts first</option></select></div>
+                  <div class="field"><label for="paymentAmount">Amount (INR)</label><input id="paymentAmount" type="number" min="0.01" step="0.01" placeholder="250.00" required></div>
+                  <div class="field"><label for="paymentPin">Demo PIN</label><input id="paymentPin" type="password" inputmode="numeric" placeholder="Hashed before encryption" required></div>
+                  <div class="field"><label for="packetTtl">Packet TTL</label><input id="packetTtl" type="number" min="0" max="20" value="5" required></div>
+                  <div class="field"><label for="startDevice">Inject at device</label><select id="startDevice"><option value="phone-alice">phone-alice · Offline</option><option value="phone-stranger1">phone-stranger1 · Offline</option><option value="phone-stranger2">phone-stranger2 · Offline</option><option value="phone-stranger3">phone-stranger3 · Offline</option><option value="phone-bridge">phone-bridge · Bridge</option></select></div>
+                </div>
+                <div class="form-actions"><button class="button button-primary" id="sendPayment" type="submit">Encrypt &amp; inject packet <span>→</span></button></div>
+              </form>
+              <p class="inline-hint">The demo hashes the PIN before encrypting the instruction. This simulator is for local demonstration, not production payments.</p>
+              <div id="paymentResult" class="result-box" hidden></div>
+              <div id="paymentMessage" class="form-message" role="status"></div>
+            </div>
+          </section>
+
+          <section class="section" id="mesh">
+            <div class="section-heading">
+              <div><span class="section-kicker">02 / Move through the mesh</span><h2>Peer network</h2><p>Gossip packets between nearby devices, then flush from a connected bridge.</p></div>
+              <span id="meshUpdated" class="last-updated">Waiting for state</span>
+            </div>
+            <div class="panel">
+              <div class="mesh-overview"><strong id="meshHeadline">Mesh state</strong><span id="meshSubhead">Live device inventory</span></div>
+              <div id="deviceGrid" class="device-grid"><div class="empty-cell">Loading mesh devices…</div></div>
+              <div class="mesh-actions">
+                <button id="gossipBtn" class="button button-light" type="button">⌘ &nbsp;Gossip once</button>
+                <button id="flushBtn" class="button button-primary" type="button">⇧ &nbsp;Flush to server</button>
+                <button id="resetBtn" class="button button-light" type="button">↻ &nbsp;Reset mesh</button>
+              </div>
+              <div id="meshMessage" class="mesh-message" role="status"></div>
+              <pre id="meshResult" class="result-box" hidden></pre>
+            </div>
+          </section>
+        </div>
+
+        <section class="section" id="accounts">
+          <div class="section-heading">
+            <div><span class="section-kicker">03 / Ledger participants</span><h2>Accounts</h2><p>Create, inspect, update, and remove demo accounts.</p></div>
+            <span id="accountCountLabel" class="last-updated">— accounts</span>
+          </div>
+          <div class="accounts-layout">
+            <div class="panel">
+              <div class="panel-title"><h3 id="accountFormTitle">Add an account</h3></div>
+              <form id="accountForm">
+                <div class="form-grid">
+                  <div class="field full"><label for="accountName">Account holder</label><input id="accountName" autocomplete="name" placeholder="e.g. Asha Rao" required></div>
+                  <div class="field full"><label for="accountVpa">Virtual payment address</label><input id="accountVpa" placeholder="name@upi" required></div>
+                  <div class="field full"><label for="accountBalance">Opening balance (INR)</label><input id="accountBalance" type="number" min="0" step="0.01" value="0" required></div>
+                </div>
+                <div class="form-actions">
+                  <button class="button button-primary" id="saveAccount" type="submit">Create account</button>
+                  <button class="button button-light" id="cancelEdit" type="button" hidden>Cancel</button>
+                </div>
+                <div id="accountMessage" class="form-message" role="status"></div>
+              </form>
+              <p class="inline-hint">VPAs must be unique. Account actions use the account REST endpoints; balances are stored by the demo database.</p>
+            </div>
+            <div class="panel">
+              <div class="panel-title"><h3>Registered accounts</h3><button class="button button-text button-small" id="refreshAccounts" type="button">↻ Refresh</button></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Holder / VPA</th><th>Balance</th><th>Actions</th></tr></thead>
+                  <tbody id="accountRows"><tr><td class="empty-cell" colspan="3">Loading accounts…</td></tr></tbody>
+                </table>
+              </div>
+              <div id="accountDetail" class="account-detail" hidden></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="transactions">
+          <div class="section-heading">
+            <div><span class="section-kicker">04 / Settlement history</span><h2>Recent transactions</h2><p>The API returns the latest 20 records, including rejected settlements.</p></div>
+            <button class="button button-light button-small" id="refreshTransactions" type="button">↻ Refresh</button>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Ref</th><th>From</th><th>To</th><th>Amount</th><th>Status</th><th>Settled</th><th>Bridge / hops</th></tr></thead>
+                <tbody id="transactionRows"><tr><td class="empty-cell" colspan="7">Loading transactions…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="bridge">
+          <div class="section-heading">
+            <div><span class="section-kicker">05 / Bridge endpoint</span><h2>Direct packet ingestion</h2><p>Submit a full mesh packet to the same endpoint used by an internet bridge.</p></div>
+          </div>
+          <div class="panel">
+            <form id="bridgeForm">
+              <div class="form-grid">
+                <div class="field"><label for="bridgeNode">Bridge node ID header</label><input id="bridgeNode" value="manual-bridge" required></div>
+                <div class="field"><label for="hopCount">Hop count header</label><input id="hopCount" type="number" min="0" value="0" required></div>
+                <div class="field full"><label for="bridgePacket">MeshPacket JSON (include the full ciphertext)</label><textarea id="bridgePacket" spellcheck="false" required placeholder='{"packetId":"...","ttl":5,"createdAt":0,"ciphertext":"..."}'></textarea></div>
+              </div>
+              <div class="form-actions"><button class="button button-primary" id="ingestBtn" type="submit">Submit to bridge ingestion</button></div>
+            </form>
+            <p class="inline-hint">The API hashes ciphertext for idempotency, decrypts and freshness-checks the instruction, then settles it. Replays, malformed ciphertext, or stale packets are rejected. Usually use “Flush to server” to deliver packets from the simulated mesh.</p>
+            <pre id="bridgeResult" class="result-box" hidden></pre>
+          </div>
+        </section>
+
+        <section class="section" id="api-catalog">
+          <div class="section-heading">
+            <div><span class="section-kicker">Reference / All routes</span><h2>API directory</h2><p>Every application endpoint, what it accepts, and what it returns.</p></div>
+            <span class="last-updated">13 routes · same-origin REST</span>
+          </div>
+          <div class="api-catalog">
+            <article class="api-row"><span class="method">GET</span><div><div class="api-path">/server-key</div><p class="api-desc">Returns the server's Base64 public key and hybrid-encryption algorithm metadata.</p></div></article>
+            <article class="api-row"><span class="method post">POST</span><div><div class="api-path">/demo/send</div><p class="api-desc">Accepts sender, receiver, amount, PIN, optional TTL and start device; hashes the PIN, encrypts the instruction, injects a packet, and returns its ID and preview.</p></div></article>
+            <article class="api-row"><span class="method">GET</span><div><div class="api-path">/mesh/state</div><p class="api-desc">Lists mesh devices, internet availability, held packet counts and packet ID prefixes, plus idempotency-cache size.</p></div></article>
+            <article class="api-row"><span class="method post">POST</span><div><div class="api-path">/mesh/gossip</div><p class="api-desc">Runs one peer propagation round; returns transfer count and packet counts by device.</p></div></article>
+            <article class="api-row"><span class="method post">POST</span><div><div class="api-path">/mesh/flush</div><p class="api-desc">Uploads packets held by internet-connected devices through bridge ingestion; returns per-packet outcomes and upload count.</p></div></article>
+            <article class="api-row"><span class="method post">POST</span><div><div class="api-path">/mesh/reset</div><p class="api-desc">Clears packets from mesh devices and clears the in-memory idempotency cache. It does not erase accounts or transaction history.</p></div></article>
+            <article class="api-row"><span class="method post">POST</span><div><div class="api-path">/bridge/ingest</div><p class="api-desc">Accepts a MeshPacket JSON body with optional X-Bridge-Node-Id and X-Hop-Count headers; returns SETTLED, DUPLICATE_DROPPED, or INVALID.</p></div></article>
+            <article class="api-row"><span class="method">GET</span><div><div class="api-path">/transactions</div><p class="api-desc">Returns the latest 20 transaction records, including status, payment parties, amount, bridge and hop count.</p></div></article>
+            <article class="api-row"><span class="method post">POST</span><div><div class="api-path">/signup</div><p class="api-desc">Form parameters vpa, accountHolderName, balance; creates an account and returns the saved account.</p></div></article>
+            <article class="api-row"><span class="method">GET</span><div><div class="api-path">/accounts</div><p class="api-desc">Returns all registered accounts, including VPA, holder name and current balance.</p></div></article>
+            <article class="api-row"><span class="method">GET</span><div><div class="api-path">/account/{vpa}</div><p class="api-desc">Looks up one account by VPA and returns its details; invalid VPA input is a bad request.</p></div></article>
+            <article class="api-row"><span class="method put">PUT</span><div><div class="api-path">/account/{vpa}/update</div><p class="api-desc">Form parameters accountHolderName and balance; updates an existing account and returns it.</p></div></article>
+            <article class="api-row"><span class="method delete">DELETE</span><div><div class="api-path">/account/{vpa}/delete</div><p class="api-desc">Deletes the account identified by VPA and returns the deleted account.</p></div></article>
+          </div>
+          <p class="api-footnote"><strong>Payment lifecycle:</strong> create an encrypted packet → gossip it between offline peers → flush it from the connected bridge → validate and settle at the server. Account and transaction data are separate from the in-memory mesh simulation.</p>
+        </section>
+        <p class="footer-note">Local demo console · data shown here comes from the running UPI Offline API.</p>
+      </div>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    // Keep in sync with AccountService.isValidVpa
+    const $ = (id) => document.getElementById(id);
     const VPA_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+$/;
-    const $ = id => document.getElementById(id);
+    const moneyFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+    let accounts = [];
+    let devices = [];
+    let transactions = [];
+    let editingVpa = null;
+    let toastTimer;
+    let refreshing = false;
 
-    function showMsg(text, ok) {
-      $('msg').textContent = text;
-      $('msg').className = ok ? 'ok' : 'err';
+    function formatMoney(value) {
+      const amount = Number(value);
+      return Number.isFinite(amount) ? moneyFormat.format(amount) : '—';
     }
 
-    function render(accounts) {
-      $('count').textContent = accounts.length;
-      const tbody = $('rows');
-      tbody.replaceChildren();
+    function formatDate(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    async function request(path, options) {
+      const response = await fetch(path, options || {});
+      const raw = await response.text();
+      let data = null;
+      if (raw) {
+        try { data = JSON.parse(raw); } catch (_) { data = raw; }
+      }
+      if (!response.ok) {
+        const detail = data && typeof data === 'object'
+          ? (data.detail || data.message || data.error || JSON.stringify(data))
+          : data;
+        throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
+      }
+      return data;
+    }
+
+    function showToast(message, isError) {
+      const toast = $('toast');
+      toast.textContent = message;
+      toast.classList.toggle('error', Boolean(isError));
+      toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), 3600);
+    }
+
+    function setMessage(id, message, kind) {
+      const element = $(id);
+      element.textContent = message || '';
+      element.className = 'form-message' + (kind ? ' ' + kind : '');
+    }
+
+    async function withBusy(button, action) {
+      button.disabled = true;
+      try { await action(); } finally { button.disabled = false; }
+    }
+
+    function appendCell(row, value, className) {
+      const cell = document.createElement('td');
+      cell.textContent = value == null ? '—' : String(value);
+      if (className) cell.className = className;
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function appendAction(cell, label, action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button button-text button-small';
+      button.textContent = label;
+      button.addEventListener('click', action);
+      cell.appendChild(button);
+    }
+
+    function updatePaymentAccounts() {
+      ['payerVpa', 'payeeVpa'].forEach((id) => {
+        const select = $(id);
+        const previous = select.value;
+        select.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = accounts.length ? 'Choose an account' : 'No accounts available';
+        select.appendChild(placeholder);
+        accounts.forEach((account) => {
+          const option = document.createElement('option');
+          option.value = account.vpa;
+          option.textContent = account.accountHolderName + ' · ' + account.vpa;
+          select.appendChild(option);
+        });
+        if (accounts.some((account) => account.vpa === previous)) select.value = previous;
+      });
+    }
+
+    function renderAccounts() {
+      const body = $('accountRows');
+      body.replaceChildren();
+      $('statAccounts').textContent = String(accounts.length);
+      $('accountCountLabel').textContent = accounts.length + (accounts.length === 1 ? ' account' : ' accounts');
+      updatePaymentAccounts();
       if (!accounts.length) {
-        tbody.innerHTML = '<tr><td colspan="3" class="empty">No accounts yet.</td></tr>';
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 3;
+        cell.className = 'empty-cell';
+        cell.textContent = 'No accounts yet. Add one to start a payment demo.';
+        row.appendChild(cell);
+        body.appendChild(row);
         return;
       }
-      accounts.forEach((a, i) => {
-        const tr = document.createElement('tr');
-        [i + 1, a.accountHolderName, a.vpa].forEach(v => {
-          const td = document.createElement('td');
-          td.textContent = v;
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
+      accounts.forEach((account) => {
+        const row = document.createElement('tr');
+        const holderCell = document.createElement('td');
+        const holder = document.createElement('strong');
+        holder.textContent = account.accountHolderName || 'Unnamed account';
+        holder.style.display = 'block';
+        holder.style.marginBottom = '4px';
+        const vpa = document.createElement('span');
+        vpa.textContent = account.vpa;
+        vpa.className = 'vpa-cell';
+        holderCell.append(holder, vpa);
+        row.appendChild(holderCell);
+        appendCell(row, formatMoney(account.balance), 'money');
+        const actions = document.createElement('td');
+        actions.className = 'table-actions';
+        appendAction(actions, 'View', () => viewAccount(account.vpa));
+        appendAction(actions, 'Edit', () => editAccount(account.vpa));
+        appendAction(actions, 'Delete', () => deleteAccount(account.vpa));
+        row.appendChild(actions);
+        body.appendChild(row);
+      });
+    }
+
+    function renderDevices() {
+      const grid = $('deviceGrid');
+      grid.replaceChildren();
+      const packetTotal = devices.reduce((total, device) => total + Number(device.packetCount || 0), 0);
+      const connected = devices.filter((device) => device.hasInternet).length;
+      $('statPackets').textContent = String(packetTotal);
+      $('statConnected').textContent = connected + ' / ' + devices.length;
+      $('meshHeadline').textContent = devices.length + ' devices · ' + packetTotal + ' queued packets';
+      $('meshSubhead').textContent = connected + ' internet-connected bridge';
+      if (!devices.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-cell';
+        empty.textContent = 'No devices returned by the mesh state endpoint.';
+        grid.appendChild(empty);
+        return;
+      }
+      const maxPackets = Math.max(1, ...devices.map((device) => Number(device.packetCount || 0)));
+      devices.forEach((device) => {
+        const card = document.createElement('article');
+        card.className = 'device-card';
+        const top = document.createElement('div');
+        top.className = 'device-top';
+        const name = document.createElement('span');
+        name.className = 'device-name';
+        name.textContent = device.deviceId || 'Unknown device';
+        const state = document.createElement('span');
+        state.className = 'device-state' + (device.hasInternet ? ' connected' : '');
+        state.textContent = device.hasInternet ? 'Online' : 'Offline';
+        top.append(name, state);
+        const count = document.createElement('div');
+        count.className = 'device-count';
+        count.textContent = String(device.packetCount || 0);
+        const countLabel = document.createElement('small');
+        countLabel.textContent = 'packets';
+        count.appendChild(countLabel);
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill';
+        fill.style.width = Math.min(100, Number(device.packetCount || 0) / maxPackets * 100) + '%';
+        track.appendChild(fill);
+        card.append(top, count, track);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTransactions() {
+      const body = $('transactionRows');
+      body.replaceChildren();
+      const settled = transactions.filter((transaction) => transaction.status === 'SETTLED');
+      const volume = settled.reduce((total, transaction) => total + Number(transaction.amount || 0), 0);
+      $('statVolume').textContent = formatMoney(volume);
+      if (!transactions.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.className = 'empty-cell';
+        cell.textContent = 'No transactions yet. Flush a packet to see settlement history.';
+        row.appendChild(cell);
+        body.appendChild(row);
+        return;
+      }
+      transactions.forEach((transaction) => {
+        const row = document.createElement('tr');
+        appendCell(row, transaction.id == null ? '—' : '#' + transaction.id);
+        appendCell(row, transaction.payerVpa, 'vpa-cell');
+        appendCell(row, transaction.payeeVpa, 'vpa-cell');
+        appendCell(row, formatMoney(transaction.amount), 'money');
+        const statusCell = document.createElement('td');
+        const badge = document.createElement('span');
+        const status = String(transaction.status || 'UNKNOWN').toLowerCase();
+        badge.className = 'status-badge ' + (status === 'settled' ? 'settled' : 'rejected');
+        badge.textContent = transaction.status || 'UNKNOWN';
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+        appendCell(row, formatDate(transaction.settledAt));
+        appendCell(row, (transaction.bridgeNodeId || '—') + ' / ' + (transaction.hopCount == null ? '—' : transaction.hopCount));
+        body.appendChild(row);
       });
     }
 
     async function loadAccounts() {
+      const data = await request('/accounts');
+      if (!Array.isArray(data)) throw new Error('Unexpected /accounts response');
+      accounts = data;
+      renderAccounts();
+    }
+
+    async function loadMesh() {
+      const data = await request('/mesh/state');
+      if (!data || !Array.isArray(data.devices)) throw new Error('Unexpected /mesh/state response');
+      devices = data.devices;
+      renderDevices();
+      $('meshUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return data;
+    }
+
+    async function loadTransactions() {
+      const data = await request('/transactions');
+      if (!Array.isArray(data)) throw new Error('Unexpected /transactions response');
+      transactions = data;
+      renderTransactions();
+    }
+
+    async function refreshDashboard(showErrors) {
+      if (refreshing) return;
+      refreshing = true;
+      const results = await Promise.allSettled([
+        request('/server-key'),
+        loadAccounts(),
+        loadMesh(),
+        loadTransactions()
+      ]);
+      const keyResult = results[0];
+      const status = $('serverStatus');
+      if (keyResult.status === 'fulfilled') {
+        status.className = 'status-pill online';
+        $('serverStatusText').textContent = 'API connected';
+        $('keyAlgorithm').textContent = keyResult.value.algorithm || 'Server key available';
+        $('keyValue').textContent = keyResult.value.publicKey || 'Public key not returned.';
+      } else {
+        status.className = 'status-pill offline';
+        $('serverStatusText').textContent = 'API unavailable';
+        $('keyAlgorithm').textContent = 'Server key unavailable';
+      }
+      const errors = results.filter((result) => result.status === 'rejected');
+      if (showErrors && errors.length) showToast(errors.map((result) => result.reason.message).join(' · '), true);
+      refreshing = false;
+    }
+
+    async function viewAccount(vpa) {
       try {
-        const res = await fetch('/accounts');
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        render(await res.json());
-      } catch (e) {
-        $('rows').innerHTML = '<tr><td colspan="3" class="empty err">Could not load accounts.</td></tr>';
+        const account = await request('/account/' + encodeURIComponent(vpa));
+        const panel = $('accountDetail');
+        panel.replaceChildren();
+        [['Account holder', account.accountHolderName], ['VPA', account.vpa], ['Available balance', formatMoney(account.balance)], ['Account ID', account.id]].forEach(([label, value]) => {
+          const row = document.createElement('div');
+          row.className = 'detail-row';
+          const key = document.createElement('span');
+          key.textContent = label;
+          const detail = document.createElement('span');
+          detail.textContent = value == null ? '—' : String(value);
+          row.append(key, detail);
+          panel.appendChild(row);
+        });
+        panel.hidden = false;
+      } catch (error) {
+        showToast('Could not load account: ' + error.message, true);
       }
     }
 
-    $('addForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = $('name').value.trim();
-      const vpa = $('vpa').value.trim();
-      const balance = $('balance').value.trim() || '0';
-
-      if (!name) return showMsg('Name is required.');
-      if (!VPA_RE.test(vpa)) return showMsg('Invalid VPA format (e.g. name@upi).');
-
-      $('addBtn').disabled = true;
+    async function editAccount(vpa) {
       try {
-        const body = new URLSearchParams({ vpa, accountHolderName: name, balance });
-        const res = await fetch('/signup', { method: 'POST', body });
-        if (!res.ok) {
-          let detail = '';
-          try { detail = (await res.json()).message || ''; } catch (_) { }
-          throw new Error(detail || ('HTTP ' + res.status + (res.status === 500 ? ' — VPA may already exist' : '')));
-        }
-        showMsg('Account added for ' + vpa, true);
-        $('addForm').reset();
-        loadAccounts();
-      } catch (err) {
-        showMsg('Failed to add account: ' + err.message);
-      } finally {
-        $('addBtn').disabled = false;
+        const account = await request('/account/' + encodeURIComponent(vpa));
+        editingVpa = account.vpa;
+        $('accountFormTitle').textContent = 'Update account';
+        $('saveAccount').textContent = 'Save changes';
+        $('cancelEdit').hidden = false;
+        $('accountName').value = account.accountHolderName || '';
+        $('accountVpa').value = account.vpa || '';
+        $('accountVpa').readOnly = true;
+        $('accountBalance').value = account.balance == null ? '0' : account.balance;
+        setMessage('accountMessage', 'Editing ' + account.vpa, '');
+        $('accountName').focus();
+      } catch (error) {
+        showToast('Could not load account for editing: ' + error.message, true);
       }
+    }
+
+    function resetAccountForm() {
+      editingVpa = null;
+      $('accountForm').reset();
+      $('accountBalance').value = '0';
+      $('accountVpa').readOnly = false;
+      $('accountFormTitle').textContent = 'Add an account';
+      $('saveAccount').textContent = 'Create account';
+      $('cancelEdit').hidden = true;
+      setMessage('accountMessage', '', '');
+    }
+
+    async function deleteAccount(vpa) {
+      if (!window.confirm('Delete account ' + vpa + '? This cannot be undone.')) return;
+      try {
+        await request('/account/' + encodeURIComponent(vpa) + '/delete', { method: 'DELETE' });
+        $('accountDetail').hidden = true;
+        if (editingVpa === vpa) resetAccountForm();
+        await Promise.all([loadAccounts(), loadTransactions()]);
+        showToast('Account ' + vpa + ' deleted.');
+      } catch (error) {
+        showToast('Could not delete account: ' + error.message, true);
+      }
+    }
+
+    $('accountForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = $('accountName').value.trim();
+      const vpa = $('accountVpa').value.trim();
+      const balance = $('accountBalance').value;
+      if (!name || !VPA_RE.test(vpa)) {
+        setMessage('accountMessage', 'Enter a holder name and a valid VPA (for example, name@upi).', 'error');
+        return;
+      }
+      const form = new URLSearchParams({ accountHolderName: name, balance });
+      let path = '/signup';
+      let method = 'POST';
+      if (editingVpa) {
+        path = '/account/' + encodeURIComponent(editingVpa) + '/update';
+        method = 'PUT';
+      } else {
+        form.set('vpa', vpa);
+      }
+      await withBusy($('saveAccount'), async () => {
+        try {
+          await request(path, { method, body: form });
+          setMessage('accountMessage', editingVpa ? 'Account updated.' : 'Account created.', 'success');
+          resetAccountForm();
+          await loadAccounts();
+          showToast(editingVpa ? 'Account updated successfully.' : 'Account created successfully.');
+        } catch (error) {
+          setMessage('accountMessage', error.message, 'error');
+        }
+      });
     });
 
-    $('refreshBtn').addEventListener('click', loadAccounts);
-    loadAccounts();
-    setInterval(loadAccounts, 5000);
+    $('cancelEdit').addEventListener('click', resetAccountForm);
+    $('refreshAccounts').addEventListener('click', async () => {
+      try { await loadAccounts(); showToast('Accounts refreshed.'); }
+      catch (error) { showToast('Could not load accounts: ' + error.message, true); }
+    });
+
+    $('paymentForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const senderVpa = $('payerVpa').value;
+      const receiverVpa = $('payeeVpa').value;
+      const amount = Number($('paymentAmount').value);
+      const ttl = Number($('packetTtl').value);
+      if (!senderVpa || !receiverVpa || senderVpa === receiverVpa) {
+        setMessage('paymentMessage', 'Choose two different accounts.', 'error');
+        return;
+      }
+      if (!(amount > 0) || !Number.isInteger(ttl) || ttl < 0) {
+        setMessage('paymentMessage', 'Enter a positive amount and a valid non-negative TTL.', 'error');
+        return;
+      }
+      await withBusy($('sendPayment'), async () => {
+        try {
+          const result = await request('/demo/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              senderVpa,
+              receiverVpa,
+              amount,
+              pin: $('paymentPin').value,
+              ttl,
+              startDevice: $('startDevice').value
+            })
+          });
+          const output = $('paymentResult');
+          output.textContent = 'Packet ' + result.packetId + ' · TTL ' + result.ttl + ' · injected at ' + result.injectedAt + '\nCiphertext preview: ' + result.ciphertextPreview;
+          output.hidden = false;
+          setMessage('paymentMessage', 'Encrypted packet created and added to the mesh.', 'success');
+          $('paymentPin').value = '';
+          await loadMesh();
+          showToast('Packet injected into ' + result.injectedAt + '.');
+        } catch (error) {
+          setMessage('paymentMessage', error.message, 'error');
+        }
+      });
+    });
+
+    $('gossipBtn').addEventListener('click', async () => {
+      await withBusy($('gossipBtn'), async () => {
+        try {
+          const result = await request('/mesh/gossip', { method: 'POST' });
+          $('meshResult').textContent = JSON.stringify(result, null, 2);
+          $('meshResult').hidden = false;
+          $('meshMessage').textContent = result.transfers + ' packet transfer(s) completed in this gossip round.';
+          await loadMesh();
+        } catch (error) {
+          $('meshMessage').textContent = 'Gossip failed: ' + error.message;
+          showToast('Gossip failed: ' + error.message, true);
+        }
+      });
+    });
+
+    $('flushBtn').addEventListener('click', async () => {
+      await withBusy($('flushBtn'), async () => {
+        try {
+          const result = await request('/mesh/flush', { method: 'POST' });
+          $('meshResult').textContent = JSON.stringify(result, null, 2);
+          $('meshResult').hidden = false;
+          const settled = (result.results || []).filter((item) => item.outcome === 'SETTLED').length;
+          $('meshMessage').textContent = result.uploadsAttempted + ' upload(s) attempted · ' + settled + ' newly settled. Duplicate and invalid outcomes are shown below.';
+          await Promise.all([loadMesh(), loadAccounts(), loadTransactions()]);
+          showToast('Bridge flush complete: ' + result.uploadsAttempted + ' upload(s).');
+        } catch (error) {
+          $('meshMessage').textContent = 'Flush failed: ' + error.message;
+          showToast('Bridge flush failed: ' + error.message, true);
+        }
+      });
+    });
+
+    $('resetBtn').addEventListener('click', async () => {
+      if (!window.confirm('Clear every queued mesh packet and the in-memory duplicate cache? Accounts and transaction history will stay.')) return;
+      await withBusy($('resetBtn'), async () => {
+        try {
+          const result = await request('/mesh/reset', { method: 'POST' });
+          $('meshMessage').textContent = result.status || 'Mesh reset complete.';
+          $('meshResult').hidden = true;
+          await loadMesh();
+          showToast('Mesh cleared. Accounts and history were kept.');
+        } catch (error) {
+          $('meshMessage').textContent = 'Reset failed: ' + error.message;
+          showToast('Mesh reset failed: ' + error.message, true);
+        }
+      });
+    });
+
+    $('bridgeForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      let packet;
+      try {
+        packet = JSON.parse($('bridgePacket').value);
+      } catch (error) {
+        showToast('Packet JSON is invalid: ' + error.message, true);
+        return;
+      }
+      if (!packet || typeof packet !== 'object' || !packet.packetId || !packet.ciphertext || packet.createdAt == null) {
+        showToast('Packet JSON must include packetId, ciphertext, and createdAt.', true);
+        return;
+      }
+      await withBusy($('ingestBtn'), async () => {
+        try {
+          const result = await request('/bridge/ingest', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Bridge-Node-Id': $('bridgeNode').value.trim() || 'unknown',
+              'X-Hop-Count': $('hopCount').value || '0'
+            },
+            body: JSON.stringify(packet)
+          });
+          $('bridgeResult').textContent = JSON.stringify(result, null, 2);
+          $('bridgeResult').hidden = false;
+          await Promise.all([loadAccounts(), loadTransactions()]);
+          showToast('Bridge returned ' + result.outcome + '.');
+        } catch (error) {
+          $('bridgeResult').textContent = error.message;
+          $('bridgeResult').hidden = false;
+          showToast('Bridge ingestion failed: ' + error.message, true);
+        }
+      });
+    });
+
+    $('refreshTransactions').addEventListener('click', async () => {
+      try { await loadTransactions(); showToast('Transactions refreshed.'); }
+      catch (error) { showToast('Could not load transactions: ' + error.message, true); }
+    });
+    $('refreshAll').addEventListener('click', () => refreshDashboard(true));
+    $('keyToggle').addEventListener('click', () => {
+      const key = $('keyValue');
+      key.hidden = !key.hidden;
+      $('keyToggle').textContent = key.hidden ? 'View public key' : 'Hide public key';
+      $('keyToggle').setAttribute('aria-expanded', String(!key.hidden));
+    });
+
+    document.querySelectorAll('.nav-link').forEach((link) => {
+      link.addEventListener('click', () => {
+        document.querySelectorAll('.nav-link').forEach((item) => item.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+
+    refreshDashboard(false);
+    window.setInterval(() => refreshDashboard(false), 15000);
   </script>
 </body>
-
 </html>
